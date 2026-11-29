@@ -41,10 +41,19 @@ docker compose down
 | `GET/POST /accessions/{accession}/inspection`、`GET /jobs/{id}` | 发起光学检查、查等待状态和完成证据 |
 | `GET /accessions/{accession}/attestations`、`POST /accessions/{accession}/attestations/{side}` | 逐份完成独立签认 |
 | `POST /accessions/{accession}/exchange`、`GET /exchange/certificates` | 签发并查阅馆际凭证 |
+| `POST/GET /exchange/certificates/{certificate_no}/receipts` | 收件馆回执：登记合格与否，按版次追加、以最新版次为准 |
+| `GET /receipt-groups`、`GET /receipt-groups/{fingerprint}` | 按签证参考卡指纹归组的实收合格率、原评分均值与越线状态 |
+| `GET /investigation-tickets`、`GET /investigation-tickets/{ticket_no}`、`POST /investigation-tickets/{ticket_no}/claim` | 追查单列表、据以开单的回执与分数、领单 |
 
 ## 光学检查口径
 
 将分辨率、边缘余量、折痕比例、反光比例、标签可读性和背景类型的一次独热编码输入模型。互信息按固定种子 27 选前四项，使用高斯朴素贝叶斯分类历史可交换性。每折只用训练档案册选择特征，再按档案册分组留出三折评估。至少三个既有通过又有拒绝样本的档案册方可拟合。模型平衡准确率低于 0.75 或任一片质量概率低于 0.72 时，现场签发条件不满足。任务证据包含两片概率、留出档案册、选中特征和历史记录 SHA-256。演示数据是合成扫描记录。
+
+## 收件回执与追查单
+
+回执按签发凭证时封存的参考卡指纹（`pair_inspections.model_evidence.reference_sha256`）归组，只采信凭证上收件馆自己的回执；同一凭证多次回执按版次追加，以最新版次为有效判断。每组有效回执满 20 份后，实收合格率比这些出馆片原交换侧评分均值低逾 10 个百分点即越线，每次越线开一张追查单；同组最多一张待领单。
+
+更正（再次提交回执）与领单共用同一组串行化锁：先更正回线内则撤回尚未被领走的待领单，先领走则追查单保留领单当时回执与分数的快照，此后的更正不再改动该快照。重复领同一张单返回已封存记录，不会另开新案。追查单详情始终给出所据回执与分数。
 
 ## 本地开发和目录
 

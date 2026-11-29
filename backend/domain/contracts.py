@@ -57,3 +57,11 @@ class AttestationIn(BaseModel):
 
 class ExchangeIn(BaseModel):
     destination: str = Field(min_length=3, max_length=120)
+
+
+class ReceiptIn(BaseModel):
+    certificate_no: int | None = Field(None, ge=1)
+    receiving_archive: str = Field(min_length=1, max_length=120)
+    qualified: bool
+    observations: str | None = Field(None, max_length=280)
+    revision: int | None = Field(None, ge=1)
